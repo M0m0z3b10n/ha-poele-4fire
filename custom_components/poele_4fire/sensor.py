@@ -153,6 +153,7 @@ class PoeleDerniereErreurSensor(PoeleSensorBase):
         return {
             "date_heure": err[0].get("timestamp"),
             "code_etat": err[0].get("code_etat"),
+            "code_erreur": err[0].get("code_erreur"),
             "description": err[0].get("description"),
             "solution": err[0].get("solution"),
             "historique": err,

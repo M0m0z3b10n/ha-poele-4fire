@@ -10,7 +10,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import CODES_ERREURS, DOMAIN, ETATS_POELE, MAX_HISTORIQUE_ERREURS, MAX_TEMP, MIN_TEMP, SCAN_INTERVAL_SECONDS
+from .const import (
+    CODES_ERREURS,
+    DOMAIN,
+    ETATS_ALARMES,
+    ETATS_POELE,
+    MAX_HISTORIQUE_ERREURS,
+    MAX_TEMP,
+    MIN_TEMP,
+    SCAN_INTERVAL_SECONDS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,17 +92,37 @@ class PoeleClient:
         # Suivi des erreurs : on enregistre dès que le poêle passe en état d'alarme/sécurité
         code = self.data["code_etat"]
         if code in (8, 9) and self._dernier_code_etat not in (8, 9):
-            info = CODES_ERREURS.get(code, (f"Code {code}", "État inconnu", "Redémarrer le module WiFi"))
+            # Détection contextuelle d'Er12 (Échec d'allumage) :
+            # Si le poêle bascule en alarme après une tentative d'allumage/extinction (code 1, 2, 3, 4 ou 7)
+            # avec une température de fumées froide (< 45 °C), c'est un Er12.
+            temp_fumees = self.data.get("temp_fumees", 0)
+            if code == 9 and self._dernier_code_etat in (1, 2, 3, 4, 7) and temp_fumees < 45:
+                info = ETATS_ALARMES[12]
+                code_erreur = 12
+            else:
+                info = ETATS_ALARMES.get(
+                    code,
+                    (f"Alarme (code {code})", "Arrêt d'urgence du poêle.", "Vérifiez le code ErXX sur l'écran."),
+                )
+                code_erreur = code
+
             entree = {
                 "timestamp": datetime.now().isoformat(timespec="seconds"),
                 "code_etat": code,
+                "code_erreur": code_erreur,
                 "libelle": info[0],
                 "description": info[1],
                 "solution": info[2],
             }
             self.historique_erreurs.insert(0, entree)
             self.historique_erreurs = self.historique_erreurs[:MAX_HISTORIQUE_ERREURS]
-            _LOGGER.warning("Poêle en alarme/sécurité — code_etat=%d (%s): %s", code, info[0], info[1])
+            _LOGGER.warning(
+                "Poêle en alarme/sécurité — code_etat=%d, code_erreur=%s (%s): %s",
+                code,
+                code_erreur,
+                info[0],
+                info[1],
+            )
         self._dernier_code_etat = code
 
         return self.data
