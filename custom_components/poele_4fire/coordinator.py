@@ -15,9 +15,11 @@ from .const import (
     DOMAIN,
     ETATS_ALARMES,
     ETATS_POELE,
+    JOURS_SEMAINE,
     MAX_HISTORIQUE_ERREURS,
     MAX_TEMP,
     MIN_TEMP,
+    NIVEAUX_PUISSANCE,
     SCAN_INTERVAL_SECONDS,
 )
 
@@ -41,7 +43,8 @@ class PoeleClient:
             "consigne_min": 10.0,
             "consigne_max": 40.0,
             "temp_fumees": 0,
-            "puissance": "P5",
+            "puissance": "--",
+            "jour_semaine": None,
             "heure_poele": "--:--",
         }
 
@@ -74,9 +77,18 @@ class PoeleClient:
                 self.data["code_etat"] = code_etat
                 self.data["etat"] = ETATS_POELE.get(code_etat, f"Code {code_etat}")
                 self.data["temp_fumees"] = int(trame[8:10], 16)
-                self.data["puissance"] = f"P{int(trame[14:16], 16)}"
+                # L'octet [14:16] correspond au jour de la semaine (1=Lundi .. 7=Dimanche)
+                self.data["jour_semaine"] = JOURS_SEMAINE.get(int(trame[14:16], 16))
                 self.data["heure_poele"] = f"{trame[16:18]}:{trame[18:20]}"
                 self.data["temp_amb"] = int(trame[20:24], 16) / 10.0
+            # Puissance active / sélectionnée (registre 023f / 20575 : 1..5=P1..P5, 6=Auto)
+            elif trame.startswith("0e023f") and len(trame) >= 18:
+                val_p = int(trame[6:10], 16)
+                val_max = int(trame[14:18], 16)
+                if val_max >= 7 and val_p < val_max:
+                    self.data["puissance"] = f"P{val_p}"
+                else:
+                    self.data["puissance"] = NIVEAUX_PUISSANCE.get(val_p, f"P{val_p}")
             # Sonde fumées précise
             elif trame.startswith("12ffff") and len(trame) >= 10:
                 self.data["temp_fumees"] = int(trame[6:10], 16)

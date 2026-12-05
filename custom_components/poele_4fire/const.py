@@ -14,6 +14,28 @@ CONF_HOST = "host"
 CONF_PORT = "port"
 CONF_NAME = "name"
 
+# Jours de la semaine dans la trame principale (octet [14:16])
+JOURS_SEMAINE = {
+    1: "Lundi",
+    2: "Mardi",
+    3: "Mercredi",
+    4: "Jeudi",
+    5: "Vendredi",
+    6: "Samedi",
+    7: "Dimanche",
+}
+
+# Niveaux de puissance (registre 023f / 20575 : P1 à P5 puis Auto)
+NIVEAUX_PUISSANCE = {
+    1: "P1",
+    2: "P2",
+    3: "P3",
+    4: "P4",
+    5: "P5",
+    6: "Auto",
+    7: "Auto",
+}
+
 # Table officielle des états de fonctionnement TiEmme Elettronica / 4Fire (registre 30001)
 ETATS_POELE = {
     0: "Éteint",

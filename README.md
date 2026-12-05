@@ -29,7 +29,7 @@ Il est compatible avec les poêles à granulés équipés d'une carte électroni
 
 - **Capteurs dédiés (`sensor`)** :
   - Température des fumées (°C)
-  - Puissance active (ex: P1 à P5)
+  - Puissance sélectionnée (P1 à P5 ou Auto)
   - État détaillé (Préchauffage, Allumage, Modulation, Standby, etc.)
   - Horloge interne du poêle
 
